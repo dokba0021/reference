@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>광고 레퍼런스 수집기</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --side:#1f2433; --side2:#2a3042; --line:#e6e8ec;
+    --text:#1d2330; --muted:#8a90a0; --accent:#5b8def; --accent2:#eef3fe;
+    --green:#2bb673; --red:#e0524d; --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;background:var(--bg);color:var(--text);}
+  .app{display:flex;min-height:100vh;}
+
+  /* ── 사이드바 ── */
+  .side{width:248px;flex:0 0 248px;background:var(--side);color:#cdd2df;padding:18px 16px;}
+  .side h1{font-size:16px;line-height:1.35;margin:0 0 18px;color:#fff;}
+  .side h1 b{color:var(--accent);}
+  .side .lab{font-size:11px;color:#7b8194;margin:16px 0 6px;letter-spacing:.04em;}
+  .side select,.side input{width:100%;background:var(--side2);color:#e8ebf2;border:1px solid #3a4055;border-radius:7px;padding:8px 9px;font-size:13px;}
+  .seg{display:flex;background:var(--side2);border-radius:8px;padding:3px;margin-top:4px;}
+  .seg button{flex:1;background:transparent;border:0;color:#aab0c0;padding:7px 0;border-radius:6px;font-size:12px;cursor:pointer;}
+  .seg button.on{background:var(--accent);color:#fff;}
+  .side .note{font-size:11px;color:#6f7588;margin-top:18px;line-height:1.5;}
+  .daterow{display:flex;gap:6px;}
+  .daterow input{font-size:11px;padding:6px;}
+
+  /* ── 본문 ── */
+  .main{flex:1;padding:22px 26px;min-width:0;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .stat .t{font-size:12px;color:var(--muted);margin-bottom:8px;}
+  .stat .v{font-size:26px;font-weight:700;}
+  .stat .v small{font-size:14px;font-weight:600;color:var(--muted);margin-left:2px;}
+
+  .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:18px;}
+  .tabs button{background:none;border:0;padding:10px 2px;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .tabs button.on{color:var(--text);font-weight:700;border-bottom-color:var(--accent);}
+
+  /* 갤러리 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+  .thumb{position:relative;aspect-ratio:1/1;background:#eceef2;overflow:hidden;}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .thumb .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#b6bccb;font-size:12px;}
+  .badge{position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);
+         border-radius:20px;padding:3px 9px;font-size:11px;font-weight:600;}
+  .dot{width:7px;height:7px;border-radius:50%;}
+  .pin{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.92);border:0;border-radius:50%;width:28px;height:28px;
+       font-size:14px;cursor:pointer;line-height:1;}
+  .pin.on{background:#ffe6a0;}
+  .vid{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;font-size:10px;padding:2px 6px;}
+  .cbody{padding:11px 12px 13px;display:flex;flex-direction:column;gap:6px;}
+  .cadv{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cmeta{font-size:11px;color:var(--muted);}
+  .ccopy{font-size:11.5px;color:#4a5060;line-height:1.45;max-height:51px;overflow:hidden;}
+  .ctags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;}
+  .tag{font-size:10px;background:var(--accent2);color:#3d6fd1;border-radius:5px;padding:2px 6px;}
+  .clink{font-size:11px;color:var(--accent);text-decoration:none;margin-top:2px;}
+  .empty{color:var(--muted);padding:60px 0;text-align:center;font-size:14px;}
+
+  /* 테이블 */
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  th,td{text-align:left;padding:9px 11px;font-size:12px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:#fafbfc;color:var(--muted);font-weight:600;position:sticky;top:0;}
+  td .tcopy{max-width:340px;color:#4a5060;}
+  tr:hover{background:#fafbff;}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <h1>광고 <b>레퍼런스</b> 수집기</h1>
+
+    <div class="lab">광고주</div>
+    <select id="fAdv"><option value="">전체 광고주</option></select>
+
+    <div class="lab">진료과목</div>
+    <select id="fTag"><option value="">전체 과목</option></select>
+
+    <div class="lab">키워드</div>
+    <select id="fKw"><option value="">전체 키워드</option></select>
+
+    <div class="lab">기간 (게재시작일)</div>
+    <div class="daterow">
+      <input type="date" id="fFrom"><input type="date" id="fTo">
+    </div>
+
+    <div class="lab">상태</div>
+    <div class="seg" id="fStatus">
+      <button data-v="" class="on">전체</button>
+      <button data-v="활성">활성</button>
+      <button data-v="비활성">비활성</button>
+    </div>
+
+    <div class="note" id="metaNote"></div>
+  </aside>
+
+  <main class="main">
+    <div class="stats" id="stats"></div>
+    <div class="tabs">
+      <button data-tab="gallery" class="on">🖼 이미지 레퍼런스</button>
+      <button data-tab="pin">📌 핀한 소재</button>
+      <button data-tab="table">📋 데이터 테이블</button>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script src="dashboard_data.js"></script>
+<script>
+const DATA = (window.AD_DATA || []).slice();
+const META = window.AD_META || {};
+const PINKEY = "adref_pins";
+let pins = new Set(JSON.parse(localStorage.getItem(PINKEY) || "[]"));
+let tab = "gallery";
+const F = {adv:"", tag:"", kw:"", from:"", to:"", status:""};
+
+const $ = s => document.querySelector(s);
+function uniq(arr){ return [...new Set(arr)].sort((a,b)=>a.localeCompare(b,'ko')); }
+
+// 필터 옵션 채우기
+function fill(sel, vals){
+  const el = $(sel);
+  vals.forEach(v => { const o=document.createElement("option"); o.value=v; o.textContent=v; el.appendChild(o); });
+}
+fill("#fAdv", uniq(DATA.map(d=>d.광고주)));
+fill("#fTag", uniq(DATA.flatMap(d=>d.과목태그)));
+fill("#fKw",  uniq(DATA.flatMap(d=>d.매칭키워드)));
+
+function savePins(){ localStorage.setItem(PINKEY, JSON.stringify([...pins])); }
+function togglePin(id){ pins.has(id)?pins.delete(id):pins.add(id); savePins(); render(); }
+
+function matches(d){
+  if(F.adv && d.광고주!==F.adv) return false;
+  if(F.tag && !d.과목태그.includes(F.tag)) return false;
+  if(F.kw  && !d.매칭키워드.includes(F.kw)) return false;
+  if(F.status && d.상태!==F.status) return false;
+  if(F.from && (!d.게재시작일 || d.게재시작일 < F.from)) return false;
+  if(F.to   && (!d.게재시작일 || d.게재시작일 > F.to))   return false;
+  return true;
+}
+
+function statCards(rows){
+  const active = rows.filter(d=>d.상태==="활성").length;
+  const advs = new Set(rows.map(d=>d.광고주)).size;
+  const days = rows.map(d=>d.게재일수).filter(n=>n!=null);
+  const avg = days.length ? (days.reduce((a,b)=>a+b,0)/days.length) : 0;
+  const cards = [
+    ["레퍼런스", rows.length, "개"],
+    ["활성 광고", active, "개"],
+    ["광고주", advs, "곳"],
+    ["평균 게재일", avg.toFixed(1), "일"],
+  ];
+  $("#stats").innerHTML = cards.map(([t,v,u])=>
+    `<div class="stat"><div class="t">${t}</div><div class="v">${v}<small>${u}</small></div></div>`).join("");
+}
+
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function cardHTML(d){
+  const img = d.이미지[0] || d.영상썸네일;
+  const on = d.상태==="활성";
+  const thumb = img
+    ? `<img src="${esc(img)}" loading="lazy" referrerpolicy="no-referrer"
+         onerror="this.parentNode.innerHTML='<div class=ph>이미지 만료/차단</div>'">`
+    : `<div class="ph">이미지 없음</div>`;
+  return `<div class="card">
+    <div class="thumb">
+      ${thumb}
+      <span class="badge"><span class="dot" style="background:${on?'var(--green)':'var(--red)'}"></span>${esc(d.상태)}</span>
+      <button class="pin ${pins.has(d.라이브러리ID)?'on':''}" onclick="togglePin('${d.라이브러리ID}')" title="핀">📌</button>
+      ${d.영상유무?'<span class="vid">▶ 영상</span>':''}
+    </div>
+    <div class="cbody">
+      <div class="cadv" title="${esc(d.광고주)}">${esc(d.광고주)}</div>
+      <div class="cmeta">${d.게재시작일||'날짜미상'} · ${d.게재일수!=null?d.게재일수+'일째':''}</div>
+      <div class="ccopy">${esc(d.카피).slice(0,90)}</div>
+      <div class="ctags">${d.과목태그.concat(d.매칭키워드).slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      ${d.상세링크?`<a class="clink" href="${esc(d.상세링크)}" target="_blank">광고 상세 보기 ↗</a>`:''}
+    </div>
+  </div>`;
+}
+
+function tableHTML(rows){
+  const head = ["상태","광고주","게재시작일","게재일수","과목","키워드","카피","상세"];
+  const body = rows.map(d=>`<tr>
+    <td>${esc(d.상태)}</td><td>${esc(d.광고주)}</td><td>${d.게재시작일||''}</td>
+    <td>${d.게재일수!=null?d.게재일수:''}</td>
+    <td>${d.과목태그.join(", ")}</td><td>${d.매칭키워드.join(", ")}</td>
+    <td class="tcopy">${esc(d.카피).slice(0,120)}</td>
+    <td>${d.상세링크?`<a href="${esc(d.상세링크)}" target="_blank">↗</a>`:''}</td>
+  </tr>`).join("");
+  return `<div style="max-height:70vh;overflow:auto"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function render(){
+  let rows = DATA.filter(matches);
+  rows.sort((a,b)=> (b.게재시작일||"").localeCompare(a.게재시작일||""));
+  statCards(rows);
+  const v = $("#view");
+  if(tab==="table"){ v.innerHTML = rows.length?tableHTML(rows):`<div class="empty">조건에 맞는 광고가 없습니다.</div>`; return; }
+  let list = rows;
+  if(tab==="pin"){ list = rows.filter(d=>pins.has(d.라이브러리ID)); }
+  v.innerHTML = list.length
+    ? `<div class="grid">${list.map(cardHTML).join("")}</div>`
+    : `<div class="empty">${tab==="pin"?"핀한 소재가 없습니다. 카드의 📌 를 눌러 모아보세요.":"조건에 맞는 광고가 없습니다."}</div>`;
+}
+
+// 이벤트
+$("#fAdv").onchange = e=>{F.adv=e.target.value;render();};
+$("#fTag").onchange = e=>{F.tag=e.target.value;render();};
+$("#fKw").onchange  = e=>{F.kw=e.target.value;render();};
+$("#fFrom").onchange= e=>{F.from=e.target.value;render();};
+$("#fTo").onchange  = e=>{F.to=e.target.value;render();};
+document.querySelectorAll("#fStatus button").forEach(b=> b.onclick=()=>{
+  document.querySelectorAll("#fStatus button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); F.status=b.dataset.v; render();
+});
+document.querySelectorAll(".tabs button").forEach(b=> b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); tab=b.dataset.tab; render();
+});
+
+$("#metaNote").textContent = META.생성시각
+  ? `데이터 생성: ${META.생성시각} · 총 ${META.총개수}개 (날짜파일 ${META.데이터파일수}개)`
+  : "dashboard_data.js 가 없습니다. build_dashboard.py 를 먼저 실행하세요.";
+
+render();
+</script>
+</body>
+</html>
